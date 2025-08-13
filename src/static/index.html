@@ -1,0 +1,617 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Z-API Webhook Monitor</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: #f5f5f5;
+            color: #333;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+
+        .header {
+            background: linear-gradient(135deg, #25D366, #128C7E);
+            color: white;
+            padding: 30px;
+            border-radius: 10px;
+            margin-bottom: 30px;
+            text-align: center;
+        }
+
+        .header h1 {
+            font-size: 2.5em;
+            margin-bottom: 10px;
+        }
+
+        .header p {
+            font-size: 1.2em;
+            opacity: 0.9;
+        }
+
+        .controls {
+            background: white;
+            padding: 20px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+
+        .controls h3 {
+            margin-bottom: 15px;
+            color: #128C7E;
+        }
+
+        .control-group {
+            display: flex;
+            gap: 15px;
+            align-items: center;
+            flex-wrap: wrap;
+        }
+
+        .control-group label {
+            font-weight: 600;
+        }
+
+        .control-group input, .control-group button {
+            padding: 10px 15px;
+            border: 2px solid #ddd;
+            border-radius: 5px;
+            font-size: 14px;
+        }
+
+        .control-group button {
+            background: #25D366;
+            color: white;
+            border: none;
+            cursor: pointer;
+            transition: background 0.3s;
+        }
+
+        .control-group button:hover {
+            background: #128C7E;
+        }
+
+        .status {
+            background: white;
+            padding: 20px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+
+        .status.online {
+            border-left: 5px solid #25D366;
+        }
+
+        .status.offline {
+            border-left: 5px solid #ff4444;
+        }
+
+        .messages-container {
+            background: white;
+            border-radius: 10px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+            overflow: hidden;
+        }
+
+        .messages-header {
+            background: #128C7E;
+            color: white;
+            padding: 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .messages-list {
+            max-height: 600px;
+            overflow-y: auto;
+        }
+
+        .message-item {
+            display: flex;
+            padding: 12px 20px;
+            border-bottom: 1px solid #f0f0f0;
+            transition: background 0.3s;
+            align-items: flex-start;
+            gap: 12px;
+        }
+
+        .message-item:hover {
+            background: #f8f9fa;
+        }
+
+        .message-item:last-child {
+            border-bottom: none;
+        }
+
+        .message-avatar {
+            width: 48px;
+            height: 48px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, #25D366, #128C7E);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-weight: bold;
+            font-size: 18px;
+            flex-shrink: 0;
+        }
+
+        .message-content-wrapper {
+            flex: 1;
+            min-width: 0;
+        }
+
+        .message-header {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            margin-bottom: 4px;
+        }
+
+        .message-sender-name {
+            font-weight: 600;
+            color: #1f2937;
+            font-size: 16px;
+        }
+
+        .message-phone {
+            color: #6b7280;
+            font-size: 14px;
+        }
+
+        .message-time {
+            color: #9ca3af;
+            font-size: 12px;
+            margin-left: auto;
+        }
+
+        .message-type-badge {
+            background: #25D366;
+            color: white;
+            padding: 2px 6px;
+            border-radius: 8px;
+            font-size: 10px;
+            font-weight: 600;
+            text-transform: uppercase;
+        }
+
+        .message-bubble {
+            background: white;
+            border: 1px solid #e5e7eb;
+            border-radius: 12px;
+            padding: 12px 16px;
+            margin-top: 6px;
+            position: relative;
+            box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
+        }
+
+        .message-bubble::before {
+            content: '';
+            position: absolute;
+            top: -1px;
+            left: -8px;
+            width: 0;
+            height: 0;
+            border-style: solid;
+            border-width: 0 8px 8px 0;
+            border-color: transparent #e5e7eb transparent transparent;
+        }
+
+        .message-bubble::after {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -7px;
+            width: 0;
+            height: 0;
+            border-style: solid;
+            border-width: 0 7px 7px 0;
+            border-color: transparent white transparent transparent;
+        }
+
+        .message-text {
+            color: #1f2937;
+            line-height: 1.4;
+            word-wrap: break-word;
+        }
+
+        .message-media-info {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 8px 12px;
+            background: #f3f4f6;
+            border-radius: 8px;
+            margin-bottom: 8px;
+            font-size: 14px;
+            color: #6b7280;
+        }
+
+        .message-media-icon {
+            width: 20px;
+            height: 20px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .message-details {
+            margin-top: 12px;
+            padding-top: 12px;
+            border-top: 1px solid #f3f4f6;
+        }
+
+        .message-details-toggle {
+            background: none;
+            border: none;
+            color: #6b7280;
+            font-size: 12px;
+            cursor: pointer;
+            text-decoration: underline;
+        }
+
+        .message-details-content {
+            display: none;
+            background: #f9fafb;
+            padding: 12px;
+            border-radius: 8px;
+            margin-top: 8px;
+            font-family: 'Courier New', monospace;
+            font-size: 11px;
+            color: #4b5563;
+            white-space: pre-wrap;
+            max-height: 200px;
+            overflow-y: auto;
+            border: 1px solid #e5e7eb;
+        }
+
+        .message-details-content.show {
+            display: block;
+        }
+
+        .no-messages {
+            text-align: center;
+            padding: 40px;
+            color: #666;
+        }
+
+        .loading {
+            text-align: center;
+            padding: 20px;
+            color: #666;
+        }
+
+        .webhook-url {
+            background: #f0f0f0;
+            padding: 15px;
+            border-radius: 5px;
+            margin-top: 15px;
+            font-family: monospace;
+            word-break: break-all;
+        }
+
+        @media (max-width: 768px) {
+            .container {
+                padding: 10px;
+            }
+            
+            .header h1 {
+                font-size: 2em;
+            }
+            
+            .control-group {
+                flex-direction: column;
+                align-items: stretch;
+            }
+            
+            .message-header {
+                flex-direction: column;
+                align-items: flex-start;
+                gap: 10px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🚀 Z-API Webhook Monitor</h1>
+            <p>Monitor em tempo real das mensagens recebidas via WhatsApp</p>
+        </div>
+
+        <div class="controls">
+            <h3>📅 Controles</h3>
+            <div class="control-group">
+                <label for="dateInput">Data:</label>
+                <input type="date" id="dateInput">
+                <button onclick="loadMessages()">🔄 Carregar Mensagens</button>
+                <button onclick="autoRefresh()">⚡ Auto Refresh</button>
+            </div>
+            
+            <div class="webhook-url">
+                <strong>URL do Webhook:</strong><br>
+                <span id="webhookUrl">Carregando...</span>
+            </div>
+        </div>
+
+        <div class="status" id="statusContainer">
+            <h3>📡 Status do Webhook</h3>
+            <p id="statusText">Verificando status...</p>
+        </div>
+
+        <div class="messages-container">
+            <div class="messages-header">
+                <h3>💬 Mensagens Recebidas</h3>
+                <span id="messageCount">0 mensagens</span>
+            </div>
+            <div class="messages-list" id="messagesList">
+                <div class="loading">Carregando mensagens...</div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let autoRefreshInterval;
+        let isAutoRefresh = false;
+
+        // Configurar data atual
+        document.getElementById('dateInput').value = new Date().toISOString().split('T')[0];
+
+        // Configurar URL do webhook
+        const baseUrl = window.location.origin;
+        document.getElementById('webhookUrl').textContent = `${baseUrl}/api/zapi/receive`;
+
+        // Verificar status do webhook
+        async function checkStatus() {
+            try {
+                const response = await fetch('/api/zapi/status');
+                const data = await response.json();
+                
+                const statusContainer = document.getElementById('statusContainer');
+                const statusText = document.getElementById('statusText');
+                
+                if (response.ok) {
+                    statusContainer.className = 'status online';
+                    statusText.textContent = `✅ ${data.message} - ${new Date(data.timestamp).toLocaleString()}`;
+                } else {
+                    statusContainer.className = 'status offline';
+                    statusText.textContent = '❌ Webhook offline';
+                }
+            } catch (error) {
+                const statusContainer = document.getElementById('statusContainer');
+                const statusText = document.getElementById('statusText');
+                statusContainer.className = 'status offline';
+                statusText.textContent = '❌ Erro ao verificar status';
+            }
+        }
+
+        // Carregar mensagens
+        async function loadMessages() {
+            const date = document.getElementById('dateInput').value;
+            const messagesList = document.getElementById('messagesList');
+            const messageCount = document.getElementById('messageCount');
+            
+            messagesList.innerHTML = '<div class="loading">Carregando mensagens...</div>';
+            
+            try {
+                const response = await fetch(`/api/zapi/logs?date=${date}`);
+                const data = await response.json();
+                
+                if (response.ok) {
+                    messageCount.textContent = `${data.total} mensagens`;
+                    
+                    if (data.messages.length === 0) {
+                        messagesList.innerHTML = '<div class="no-messages">📭 Nenhuma mensagem encontrada para esta data</div>';
+                    } else {
+                        messagesList.innerHTML = data.messages.map(message => createMessageElement(message)).join('');
+                    }
+                } else {
+                    messagesList.innerHTML = '<div class="no-messages">❌ Erro ao carregar mensagens</div>';
+                }
+            } catch (error) {
+                messagesList.innerHTML = '<div class="no-messages">❌ Erro de conexão</div>';
+            }
+        }
+
+        // Criar elemento de mensagem
+        function createMessageElement(message) {
+            const messageType = getMessageType(message);
+            const time = new Date(message.received_at).toLocaleString('pt-BR', {
+                day: '2-digit',
+                month: '2-digit',
+                year: 'numeric',
+                hour: '2-digit',
+                minute: '2-digit'
+            });
+            const phone = message.phone || 'Desconhecido';
+            const senderName = message.senderName || message.chatName || 'Contato';
+            
+            // Primeira letra do nome para o avatar
+            const avatarLetter = senderName.charAt(0).toUpperCase();
+            
+            let messageContent = '';
+            let mediaInfo = '';
+            
+            if (message.text) {
+                messageContent = `<div class="message-text">${message.text.message || 'Mensagem de texto'}</div>`;
+            } else if (message.image) {
+                mediaInfo = `
+                    <div class="message-media-info">
+                        <div class="message-media-icon">📷</div>
+                        <span>Imagem</span>
+                    </div>
+                `;
+                messageContent = `<div class="message-text">${message.image.caption || 'Imagem enviada'}</div>`;
+            } else if (message.audio) {
+                mediaInfo = `
+                    <div class="message-media-info">
+                        <div class="message-media-icon">🎵</div>
+                        <span>Áudio</span>
+                    </div>
+                `;
+                messageContent = `<div class="message-text">Mensagem de áudio</div>`;
+            } else if (message.video) {
+                mediaInfo = `
+                    <div class="message-media-info">
+                        <div class="message-media-icon">🎬</div>
+                        <span>Vídeo</span>
+                    </div>
+                `;
+                messageContent = `<div class="message-text">${message.video.caption || 'Vídeo enviado'}</div>`;
+            } else if (message.document) {
+                mediaInfo = `
+                    <div class="message-media-info">
+                        <div class="message-media-icon">📄</div>
+                        <span>Documento: ${message.document.fileName || 'Arquivo'}</span>
+                    </div>
+                `;
+                messageContent = `<div class="message-text">Documento enviado</div>`;
+            } else if (message.contact) {
+                mediaInfo = `
+                    <div class="message-media-info">
+                        <div class="message-media-icon">👤</div>
+                        <span>Contato</span>
+                    </div>
+                `;
+                messageContent = `<div class="message-text">${message.contact.displayName || 'Contato compartilhado'}</div>`;
+            } else if (message.location) {
+                mediaInfo = `
+                    <div class="message-media-info">
+                        <div class="message-media-icon">📍</div>
+                        <span>Localização</span>
+                    </div>
+                `;
+                messageContent = `<div class="message-text">${message.location.name || message.location.address || 'Localização compartilhada'}</div>`;
+            } else if (message.sticker) {
+                mediaInfo = `
+                    <div class="message-media-info">
+                        <div class="message-media-icon">😄</div>
+                        <span>Sticker</span>
+                    </div>
+                `;
+                messageContent = `<div class="message-text">Sticker enviado</div>`;
+            } else if (message.reaction) {
+                mediaInfo = `
+                    <div class="message-media-info">
+                        <div class="message-media-icon">${message.reaction.value}</div>
+                        <span>Reação</span>
+                    </div>
+                `;
+                messageContent = `<div class="message-text">Reagiu com ${message.reaction.value}</div>`;
+            } else if (message.buttonsResponseMessage) {
+                mediaInfo = `
+                    <div class="message-media-info">
+                        <div class="message-media-icon">🔘</div>
+                        <span>Resposta de Botão</span>
+                    </div>
+                `;
+                messageContent = `<div class="message-text">${message.buttonsResponseMessage.message}</div>`;
+            } else if (message.listResponseMessage) {
+                mediaInfo = `
+                    <div class="message-media-info">
+                        <div class="message-media-icon">📋</div>
+                        <span>Resposta de Lista</span>
+                    </div>
+                `;
+                messageContent = `<div class="message-text">${message.listResponseMessage.title}: ${message.listResponseMessage.message}</div>`;
+            } else {
+                messageContent = `<div class="message-text">Tipo de mensagem não identificado</div>`;
+            }
+
+            const messageId = `msg-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`;
+
+            return `
+                <div class="message-item">
+                    <div class="message-avatar">${avatarLetter}</div>
+                    <div class="message-content-wrapper">
+                        <div class="message-header">
+                            <span class="message-sender-name">${senderName}</span>
+                            <span class="message-phone">${phone}</span>
+                            <span class="message-type-badge">${messageType}</span>
+                            <span class="message-time">${time}</span>
+                        </div>
+                        <div class="message-bubble">
+                            ${mediaInfo}
+                            ${messageContent}
+                        </div>
+                        <div class="message-details">
+                            <button class="message-details-toggle" onclick="toggleDetails('${messageId}')">
+                                Ver detalhes técnicos
+                            </button>
+                            <div id="${messageId}" class="message-details-content">
+${JSON.stringify(message, null, 2)}
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+
+        // Determinar tipo de mensagem
+        function getMessageType(message) {
+            if (message.text) return 'Texto';
+            if (message.image) return 'Imagem';
+            if (message.audio) return 'Áudio';
+            if (message.video) return 'Vídeo';
+            if (message.document) return 'Documento';
+            if (message.contact) return 'Contato';
+            if (message.location) return 'Localização';
+            if (message.sticker) return 'Sticker';
+            if (message.reaction) return 'Reação';
+            if (message.buttonsResponseMessage) return 'Botão';
+            if (message.listResponseMessage) return 'Lista';
+            return 'Outro';
+        }
+
+        // Auto refresh
+        function autoRefresh() {
+            const button = event.target;
+            
+            if (isAutoRefresh) {
+                clearInterval(autoRefreshInterval);
+                button.textContent = '⚡ Auto Refresh';
+                isAutoRefresh = false;
+            } else {
+                autoRefreshInterval = setInterval(() => {
+                    loadMessages();
+                    checkStatus();
+                }, 5000);
+                button.textContent = '⏹️ Parar Auto Refresh';
+                isAutoRefresh = true;
+            }
+        }
+
+        // Toggle detalhes técnicos
+        function toggleDetails(messageId) {
+            const detailsElement = document.getElementById(messageId);
+            if (detailsElement) {
+                detailsElement.classList.toggle('show');
+            }
+        }
+
+        // Inicializar
+        checkStatus();
+        loadMessages();
+        
+        // Verificar status a cada 30 segundos
+        setInterval(checkStatus, 30000);
+    </script>
+</body>
+</html>
